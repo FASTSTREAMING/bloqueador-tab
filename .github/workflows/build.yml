@@ -1,0 +1,67 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pyinstaller
+
+      - name: Build EXE
+        run: |
+          pyinstaller --onefile --windowed --uac-admin `
+            --name "BloqueadorTab" `
+            --version-file version.txt `
+            main.py
+        continue-on-error: true
+
+      - name: Build EXE (fallback without version)
+        run: |
+          pyinstaller --onefile --windowed --uac-admin `
+            --name "BloqueadorTab" `
+            main.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BloqueadorTab
+          path: dist/BloqueadorTab.exe
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Bloqueador de Alt+Tab v1.0.${{ github.run_number }}"
+          body: |
+            ## Bloqueador de Alt+Tab
+
+            Programa que bloquea la combinacion Alt+Tab para evitar cambio de ventanas.
+
+            ### Instrucciones
+            1. Descarga `BloqueadorTab.exe`
+            2. Ejecuta como **Administrador** (click derecho → Ejecutar como administrador)
+            3. Presiona **"Bloquear Tab"** para activar
+            4. Para desactivar, presiona **"Desbloquear Tab"**
+
+            ### Requisitos
+            - Windows 10 / 11
+            - No necesita instalar nada mas
+          files: dist/BloqueadorTab.exe
+          draft: false
+          prerelease: false
